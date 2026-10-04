@@ -1,0 +1,4 @@
+keepalive.log
+snapshots/
+__pycache__/
+*.pyc
