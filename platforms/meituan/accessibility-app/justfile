@@ -1,0 +1,29 @@
+# 美团 a11y 采集 App —— 构建 / 安装
+#
+#   just build       构建 debug APK（gradle 输出之外，在根目录落一份稳定的 meituan-a11y-debug.apk）
+#   just install     只负责安装：把 build 产出的 APK 装进当前连接的手机（不会替你构建）
+#   just             列出所有命令
+#
+# 前置（本机都齐）：java(JDK17) 与 adb 在 PATH；手机插着 adb 且只连手机一台——
+# 平板同时在线时 adb install 会报 "more than one device"，拔掉平板再装。
+# 小米第一次 adb 装包会弹确认框（没人点就报 INSTALL_FAILED_USER_RESTRICTED）：
+# 盯着手机点允许；或者开发者选项里把「USB 安装」打开（可能要求登录小米账号）再重跑。
+
+set shell := ["powershell.exe", "-NoProfile", "-Command"]
+set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
+
+apk      := justfile_directory() / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+root_apk := justfile_directory() / "meituan-a11y-debug.apk"
+
+# 默认：列出所有可用命令
+_default:
+    @just --list
+
+# 构建 debug APK（Gradle 9.5.0 + AGP 9.3.0，与本机 MyApplication 同工具链）
+build:
+    ./gradlew assembleDebug
+    cp "{{apk}}" "{{root_apk}}"
+
+# 只负责安装（adb install -r：覆盖升级，App 数据/out|work|raw 目录保留）；装不上先 just build
+install:
+    adb install -r "{{root_apk}}"

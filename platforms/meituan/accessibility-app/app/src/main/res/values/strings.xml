@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">美团订单采集</string>
+    <string name="a11y_description">美团订单采集：读取美团「全部订单」列表与详情页的文字内容，自动滚动翻页并存成 jsonl 记录（用于个人生活记录）。采集状态显示在悬浮窗里，可随时暂停/停止。</string>
+</resources>

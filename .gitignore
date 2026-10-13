@@ -2,3 +2,24 @@ keepalive.log
 snapshots/
 __pycache__/
 *.pyc
+
+# Local agents, Android builds and machine-specific configuration
+.commandcode/
+**/.gradle/
+**/.kotlin/
+**/.idea/
+**/build/
+**/local.properties
+*.apk
+*.aab
+*.class
+*.jks
+*.keystore
+# Collected orders, raw pages, screenshots, runtime state
+platforms/**/data/
+platforms/**/output/
+*.log
+platforms/meituan/code/work_tools/*.json
+platforms/meituan/code/work_tools/*.txt
+platforms/meituan/code/work_tools/*
+!platforms/meituan/code/work_tools/*.py

@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美团采集控制台</title>
+<style>
+:root{
+  --bg1:#0b1220; --bg2:#0A2442; --ink:#e8eefb; --muted:#93a6c6; --dim:#5f7398;
+  --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.075); --line:rgba(147,166,198,.18);
+  --ok:#39d98a; --warn:#ffc861; --bad:#ff6b81; --acc:#5cc8ff; --acc2:#8b7dff;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);
+  background:linear-gradient(180deg,#060c16 0%,var(--bg1) 26%,var(--bg2) 62%,#061726 100%) fixed;
+  font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;}
+header{position:sticky;top:0;z-index:9;padding:12px 22px;
+  background:linear-gradient(180deg,rgba(6,12,22,.97),rgba(6,12,22,.78));
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 0 2px;letter-spacing:.4px}
+h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;letter-spacing:.6px}
+h3{font-size:12.5px;margin:12px 0 8px;color:var(--acc);font-weight:600;letter-spacing:.5px}
+.sub{color:var(--dim);font-size:12px}
+.wrap{max-width:1720px;margin:0 auto;padding:16px 22px 70px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.spread{justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pill{padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:600;
+  border:1px solid var(--line);background:var(--card2);white-space:nowrap}
+.p-run{color:#0a2440;background:var(--ok);border-color:transparent}
+.p-pause{color:#2a1c00;background:var(--warn);border-color:transparent}
+.p-stop{color:#ffdbe0;background:#7a2334;border-color:transparent}
+.p-idle{color:var(--muted)}
+.k{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
+.v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+.v small{font-size:12px;color:var(--muted);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.tile{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.tile.bad .v{color:var(--bad)} .tile.ok .v{color:var(--ok)} .tile.acc .v{color:var(--acc)}
+.tile.warn .v{color:var(--warn)}
+.phase{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--acc);
+  background:rgba(92,200,255,.07);border:1px solid rgba(92,200,255,.2);border-radius:10px;padding:9px 12px;
+  min-height:38px;word-break:break-all}
+button,input,select{font:inherit;color:var(--ink)}
+button{background:linear-gradient(180deg,#22496e,#14304b);border:1px solid #2f5f88;border-radius:9px;
+  padding:7px 13px;cursor:pointer;font-weight:600}
+button:hover{filter:brightness(1.18)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.warn{background:linear-gradient(180deg,#6b5122,#41300f);border-color:#8d6c2c}
+button.bad{background:linear-gradient(180deg,#6d2434,#451420);border-color:#95334a}
+button.good{background:linear-gradient(180deg,#1d6242,#0f3b28);border-color:#2c8f62}
+button.ghost{background:transparent;border-color:var(--line)}
+button.sm{padding:4px 9px;font-size:12px}
+input[type=text],input[type=number],input[type=date],select{
+  background:rgba(4,10,20,.6);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+label.fl{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+.knob{display:grid;grid-template-columns:160px 1fr 90px;gap:10px;align-items:center;
+  padding:8px 0;border-bottom:1px dashed rgba(147,166,198,.12)}
+.knob:last-child{border-bottom:0}
+.knob .nm{font-weight:600;font-size:13px}
+.knob .why{color:var(--dim);font-size:11.5px;line-height:1.35}
+.knob input[type=number]{text-align:right}
+.sw{display:flex;align-items:flex-start;gap:8px;padding:4px 0;cursor:pointer}
+.sw span{font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:5px 8px;border-bottom:1px solid rgba(147,166,198,.12);text-align:left;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+th{color:var(--dim);font-weight:600;position:sticky;top:0;background:#0b1a2c;z-index:1}
+tbody tr:hover{background:rgba(92,200,255,.06)}
+td.money,td.num{text-align:right}
+.scrol{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:rgba(3,8,16,.5)}
+.log{font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55;padding:8px 10px;margin:0;
+  white-space:pre-wrap;word-break:break-all}
+.log .hl{color:var(--acc)} .log .adb{color:#7fa8d8} .log .err{color:var(--bad);font-weight:600}
+.log .warnl{color:var(--warn)} .log .good{color:var(--ok)} .log .dim{color:var(--dim)}
+/* 一行一个动作；机器细节（adb 耗时/字节数）折在动作下面，重复的轮次合成一条 */
+.lg{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:2px 6px;border-left:3px solid transparent;
+  align-items:baseline}
+.lg .lt{color:var(--dim);font-size:11px;text-align:right;user-select:none}
+/* The message must stay selectable: a click that lands on text is a person trying to copy it, so
+   only the ▸ caret toggles (see logRun/evRun). */
+.lg .lm{white-space:pre-wrap;word-break:break-word;user-select:text}
+.lg .open,.ev .open{cursor:pointer;color:var(--acc2);user-select:none}
+.ev .m{user-select:text}
+.lg .det,.ev .det{display:block;color:var(--dim);font-size:11.5px;padding-left:8px;user-select:text}
+/* display:block 会盖掉 [hidden] 的 UA 规则，必须显式再关一次，否则折叠的内容一直露着 */
+.lg .det[hidden],.ev .det[hidden]{display:none}
+/* No cursor:pointer here on purpose -- the row is text, not a button; the caret is the button. */
+.lgrun{border-left-color:var(--acc2);background:rgba(139,125,255,.08)}
+.lgrun .end{display:block;color:var(--muted)}
+.lgrun .end b{color:var(--acc2);font-weight:400;margin-right:4px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;padding:6px 2px 0}
+.bar{flex:1;min-width:12px;background:linear-gradient(180deg,var(--acc),#1d5f8f);border-radius:3px 3px 0 0;position:relative}
+.bar b{position:absolute;bottom:-19px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--dim);
+  font-weight:500;white-space:nowrap}
+.bar i{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);
+  font-style:normal}
+.bar.spend{background:linear-gradient(180deg,var(--acc2),#43397f)}
+.hrow{display:grid;grid-template-columns:130px 1fr 82px;gap:9px;align-items:center;font-size:12px;padding:2px 0}
+.hrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.hrow .track{height:12px;background:rgba(255,255,255,.06);border-radius:6px;overflow:hidden}
+.hrow .fill{height:100%;background:linear-gradient(90deg,#1d5f8f,var(--acc));border-radius:6px}
+.hrow .amt{text-align:right;font-variant-numeric:tabular-nums}
+.mut{color:var(--muted)} .dim{color:var(--dim)}
+.hr{height:1px;background:var(--line);margin:12px 0}
+dialog{background:#0b1a2c;color:var(--ink);border:1px solid var(--line);border-radius:14px;
+  max-width:900px;width:94%;padding:18px 20px;max-height:88vh;overflow:auto}
+dialog::backdrop{background:rgba(2,6,12,.7)}
+.tag{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;background:var(--card2);
+  border:1px solid var(--line);color:var(--muted);margin-right:4px}
+.tag.bad{color:var(--bad);border-color:rgba(255,107,129,.4)}
+.tag.ok{color:var(--ok);border-color:rgba(57,217,138,.4)}
+.tag.acc{color:var(--acc);border-color:rgba(92,200,255,.4)}
+.tag.pad{color:var(--warn);border-color:rgba(255,200,97,.4)}
+.tag.now{color:#0a2440;background:var(--ok);border-color:transparent}
+.devs{display:grid;gap:8px}
+.dev{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:11px;background:var(--card2);cursor:pointer}
+.dev:hover{border-color:rgba(92,200,255,.5)}
+.dev.on{border-color:var(--acc);box-shadow:0 0 0 1px rgba(92,200,255,.3) inset}
+.dev input{accent-color:var(--acc);width:15px;height:15px;margin:0}
+.dev .who{font-weight:700;font-size:13.5px}
+.dev .sn{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--muted)}
+.dev .tag,.dev .sn{cursor:default;white-space:nowrap}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.note{font-size:11.5px;color:var(--dim);line-height:1.5}
+.right{margin-left:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);
+  background:var(--card2);cursor:pointer;user-select:none}
+.chip.on{background:var(--acc);color:#04263b;border-color:transparent;font-weight:700}
+code{background:rgba(255,255,255,.07);padding:0 4px;border-radius:4px;font-size:12px}
+/* panels are the extension point: each entry in PANELS renders into its own section, routed by group */
+.panels{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.tabpane[hidden]{display:none}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{padding:7px 18px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;
+  background:var(--card);cursor:pointer;font-weight:600;color:var(--muted);font-size:13px}
+.tab.on{background:var(--card2);color:var(--ink);box-shadow:0 -2px 0 var(--acc) inset}
+.tab .n{color:var(--dim);font-weight:400}
+/* the run timeline: one row per navigable step */
+.ev{display:grid;grid-template-columns:66px 46px 1fr;gap:8px;padding:3px 8px;font-size:12.5px;
+  border-left:3px solid var(--dim);margin-bottom:2px;align-items:baseline}
+.ev .t{color:var(--dim);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;text-align:right}
+.ev .m{white-space:normal;word-break:break-word}
+.ev .tag{margin:0;font-weight:700}
+.ev.big{background:rgba(92,200,255,.06)}
+.panel{grid-column:span 12;display:flex;flex-direction:column;min-width:0}
+.phead{display:flex;gap:10px;align-items:center;cursor:pointer;user-select:none}
+.phead h2{margin:0;flex:1}
+.phead .chev{color:var(--dim);transition:transform .15s}
+.panel.collapsed .pbody{display:none}
+.panel.collapsed .chev{transform:rotate(-90deg)}
+.pbody{margin-top:10px}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+@media(min-width:1200px){
+  [data-span="8"]{grid-column:span 8} [data-span="6"]{grid-column:span 6}
+  [data-span="4"]{grid-column:span 4}
+}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+/* results of a button press (stop / kill / bad request) must be visible wherever you are on the page */
+#toast{position:fixed;right:18px;bottom:18px;z-index:99;display:flex;flex-direction:column;gap:8px;
+  align-items:flex-end;pointer-events:none}
+#toast .toast{pointer-events:auto;max-width:420px;padding:10px 14px;border-radius:10px;font-size:13px;
+  background:var(--card2);border:1px solid var(--acc);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.35);
+  animation:tin .15s ease-out}
+#toast .toast.bad{border-color:var(--bad)}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<header>
+  <div class="row spread">
+    <div>
+      <h1>美团全部订单 · 采集控制台</h1>
+      <div class="sub" id="hdrsub">连接中…</div>
+    </div>
+    <div class="row" id="hdrstate"></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="bPause" class="warn">⏸ 暂停</button>
+    <button id="bResume" class="good">▶ 继续</button>
+    <button id="bStop">■ 优雅停止</button>
+    <button id="bKill" class="bad">✕ 强制结束进程</button>
+    <button id="bDefaults" class="ghost">↺ 参数恢复默认</button>
+    <span class="right sub" id="tick"></span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <button class="ghost sm" id="bExpand">全部展开</button>
+    <button class="ghost sm" id="bCollapse">全部收起</button>
+    <span class="dim" style="font-size:12px">「采集控制」是实时状态，「数据浏览」是已存盘的数据 —— 两边分开，互不干扰。折叠状态和当前页签记在浏览器里。</span>
+  </div>
+  <div class="tabs">
+    <span class="tab on" data-tab="ctl" onclick="switchTab('ctl')">采集控制 <span class="n">（实时：进度/步骤/日志/参数）</span></span>
+    <span class="tab" data-tab="data" onclick="switchTab('data')">数据浏览 <span class="n">（已存盘：统计/订单/导出）</span></span>
+  </div>
+  <div id="tab-ctl" class="tabpane panels"></div>
+  <div id="tab-data" class="tabpane panels" hidden></div>
+</div>
+
+<dialog id="dlg">
+  <div class="row spread"><h3 id="dlgT" style="margin:0"></h3><div class="row" id="dlgSub"></div></div>
+  <div id="dlgB" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:14px">
+    <button class="ghost sm" id="dlgCopy">复制 JSON</button>
+    <button class="ghost sm" id="dlgDown">下载本单 JSON</button>
+    <span class="right"></span>
+    <button class="ghost" onclick="dlg.close()">关闭</button>
+  </div>
+</dialog>
+
+<script>
+/* ============================================================================
+   美团采集控制台 —— 前端
+   ----------------------------------------------------------------------------
+   三处注册表，加东西只改一处：
+     · console.py  GET_ROUTES / POST_ROUTES   —— 加一个函数 + 一行
+     · console.py  SOURCES                    —— 加一个采集源：订单表/统计/导出/详情全自动跟着走
+     · 本文件      PANELS（下面）             —— 加一个面板：挂载/折叠/轮询全自动
+   面板三种写法：
+     · render()    每 2 秒重画一次（纯展示用：进度、adb、图表…）
+     · render()+after()  重画后再绑定（knobs/devices）
+     · once(id,...) 只建一次外壳，之后用 updateXxx() 局部更新（含输入框的：日志/订单/启动/断点）
+   paint() 遇到"焦点在这个面板里"就跳过重画，所以打字、拖滑块不会被打断。
+   ============================================================================ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const dlg=$('#dlg');
+let S=null, ST=null, O=null, H=null, DEV=null;   // 各接口最近一次结果
+let logOff=null, logLines=[], busy=false;
+let logLevel='all';
+
+const WK=['周一','周二','周三','周四','周五','周六','周日'];
+
+/* ---------- 小工具 ---------- */
+function fmt(s){return (s==null||s==='')?'-':s}
+function ago(t){if(t==null)return '-';return t<60?`${t|0}s`:t<3600?`${(t/60).toFixed(1)}min`:`${(t/3600).toFixed(1)}h`}
+function money(v){if(v==null||v==='')return '-';const n=Number(v);return isNaN(n)?v:'¥'+n.toFixed(2)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function tile(k,v,cls,sub){return `<div class="tile ${cls||''}"><div class="k">${k}</div>
+  <div class="v">${v}${sub?` <small>${sub}</small>`:''}</div></div>`}
+/* Button results land in a fixed toast, not a per-panel note: the panel you pressed every button from
+   may be collapsed, scrolled away, or on the other tab, and a silently-swallowed error reads as
+   "nothing happened" -- which is exactly how a failed 强制结束 used to look. */
+function flash(msg,bad){
+  const box=$('#toast');if(!box||!msg)return;
+  const el=document.createElement('div');
+  el.className='toast'+(bad?' bad':'');el.textContent=msg;
+  el.onclick=()=>el.remove();
+  box.appendChild(el);
+  setTimeout(()=>{if(el.parentNode)el.remove()},bad?12000:6000);
+}
+async function get(u){const r=await fetch(u);const j=await r.json();if(r.status>=400)flash(j.error||'请求失败',true);return j}
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(b||{})});let j={};try{j=await r.json()}catch(e){}
+  if(j.error)flash(j.error,true); else if(r.status>=400)flash('请求失败 HTTP '+r.status,true);
+  pull();return j}
+function dl(kind,fmt,month){location.href='/api/export?kind='+encodeURIComponent(kind)+
+  '&fmt='+encodeURIComponent(fmt)+(month?'&month='+encodeURIComponent(month):'')}
+
+
+/* ---------- H5 截图 OCR 采集 ---------- */
+let H5=null;
+function renderH5ocr(){
+  return once('h5ocr',()=>{
+    const speeds=(H5&&H5.speeds)||['温和','标准','极速'];
+    return `<div class="row spread" style="margin-bottom:6px"><span class="sub">真滚轮 + 本地识别，无调试端口/无 CDP/无 token —— 服务端视角就是你本人在翻订单列表。
+      后台模式：滚轮消息直达屏幕 2 的 Edge 窗口，<b>不动你的鼠标、不抢前台，跑动中照常用电脑</b>。每屏核对窗口标题，窗口关掉/切走/最小化会自动安全停止。停止随时可按，已滚的屏落在 work/h5-ocr/ 不丢（改解析器后 <code>just h5ocr-reparse</code> 免费重算）。</span></div>
+    <div class="phase" id="h5_phase">加载中…</div>
+    <div class="row" style="margin-top:10px;gap:12px;align-items:end;flex-wrap:wrap">
+      <div><label class="fl">速度</label><select id="h5_speed">${speeds.map(s=>`<option${s==='标准'?' selected':''}>${esc(s)}</option>`).join('')}</select></div>
+      <div><label class="fl">采到这天收工</label><input type="date" id="h5_until"></div>
+      <div><label class="fl">最多屏数（0=不限）</label><input type="number" id="h5_max" value="0" min="0" style="width:90px"></div>
+      <label class="sw" style="margin-top:14px"><input type="checkbox" id="h5_cont" checked><span>继续模式（不回顶部）</span></label>
+      <button id="h5_start" class="good">▶ 开始采集</button>
+      <button id="h5_stop" class="bad" disabled>■ 停止</button>
+      <span class="sub" id="h5_counts"></span>
+    </div>
+    <pre id="h5_log" class="note" style="margin-top:8px;white-space:pre-wrap;max-height:150px;overflow:auto"></pre>`;
+  });
+}
+function bindH5ocr(){
+  $('#h5_start').onclick=()=>post('/api/h5ocr/start',{
+    speed:$('#h5_speed').value,
+    mode:$('#h5_cont').checked?'continue':'full',
+    until:$('#h5_until').value,
+    max_screens:Number($('#h5_max').value)||0}).then(()=>pullH5ocr());
+  $('#h5_stop').onclick=()=>post('/api/h5ocr/stop',{}).then(()=>pullH5ocr());
+}
+function updateH5ocr(){
+  if(!H5)return;
+  const st=H5.state||{}, ph=$('#h5_phase');
+  if(ph)ph.innerHTML=H5.running
+    ?`<b class="acc">采集中</b> ｜ pid ${esc(String(st.pid||'?'))} ｜ 第 ${st.screen??'—'} 屏 ｜ 已识别 ${st.orders??'—'} 单 ｜ 翻到 ${esc(st.latest_page||'—')} ｜ 心跳 ${esc(st.ts||'—')}`
+    :(st.stopped?`已停（${esc(st.reason||'手动')}）· 最后一次 ${st.orders??'—'} 单 / ${st.screen??'—'} 屏`:'空闲');
+  const c=$('#h5_counts');if(c)c.textContent=`累计：${H5.screens} 屏 / ${H5.orders} 单落盘`;
+  const lg=$('#h5_log');if(lg)lg.textContent=(H5.log||[]).join('
+');
+  const b1=$('#h5_start'),b2=$('#h5_stop');
+  if(b1)b1.disabled=H5.running; if(b2)b2.disabled=!H5.running;
+}
+async function pullH5ocr(){try{H5=await get('/api/h5ocr');updateH5ocr()}catch(e){}}
+
+
+/* ---------- H5 详情页采集（1.5 档） ---------- */
+let H5D=null;
+function renderH5d(){
+  return once('h5detail',()=>{
+    return `<div class="row spread" style="margin-bottom:6px"><span class="sub">逐单点开详情页，Ctrl+A 复制整页文本 → 解析出 商品/规格/数量/原价/实付/费用/订单号/秒级时间。
+      <b>跑动中占用这台电脑的鼠标</b>（F12 可断单步）；已有点细的单自动跳过；每单实时落盘，停止不丢。</span></div>
+    <div class="phase" id="h5d_phase">加载中…</div>
+    <div class="row" style="margin-top:10px;gap:12px;align-items:end;flex-wrap:wrap">
+      <div><label class="fl">本次最多点开几单（0=不限）</label><input type="number" id="h5d_max" value="0" min="0" style="width:110px"></div>
+      <button id="h5d_start" class="good">▶ 开始详情采集</button>
+      <button id="h5d_stop" class="bad" disabled>■ 停止</button>
+      <span class="sub" id="h5d_counts"></span>
+    </div>
+    <pre id="h5d_log" class="note" style="margin-top:8px;white-space:pre-wrap;max-height:150px;overflow:auto"></pre>`;
+  });
+}
+function bindH5d(){
+  $('#h5d_start').onclick=()=>post('/api/h5detail/start',{max_orders:Number($('#h5d_max').value)||0}).then(()=>pullH5d());
+  $('#h5d_stop').onclick=()=>post('/api/h5detail/stop',{}).then(()=>pullH5d());
+}
+function updateH5d(){
+  if(!H5D)return;
+  const st=H5D.state||{}, ph=$('#h5d_phase');
+  if(ph)ph.innerHTML=H5D.running
+    ?`<b class="acc">采集中</b> ｜ pid ${esc(String(st.pid||'?'))} ｜ 已点 ${st.new??'—'} 单（跳过 ${st.skip??'—'}）｜ 最新 ${esc(st.latest||'—')} ｜ 心跳 ${esc(st.ts||'—')}`
+    :(st.stopped?`已停（${esc(st.reason||'手动')}）· 最后一次 ${st.new??'—'} 单`:'空闲');
+  const c=$('#h5d_counts');if(c)c.textContent=`累计详情：${H5D.orders} 单`;
+  const lg=$('#h5d_log');if(lg)lg.textContent=(H5D.log||[]).join('
+');
+  const b1=$('#h5d_start'),b2=$('#h5d_stop');
+  if(b1)b1.disabled=H5D.running; if(b2)b2.disabled=!H5D.running;
+}
+async function pullH5d(){try{H5D=await get('/api/h5detail');updateH5d()}catch(e){}}
+
+/* ---------- 面板登记表 ---------- */
+const PANELS=[
+  /* group 决定它落在哪个页签：'ctl' 采集控制（实时） / 'data' 数据浏览（已存盘） */
+  {id:'timeline', title:'操作时间线 · 到了哪个页面 / 做了什么操作', group:'ctl', span:12,
+   hint:'scrape.py 每步写一条到 work/events.jsonl，这里按时间顺序显示', render:renderTimeline},
+  {id:'progress', title:'当前进度',        group:'ctl', span:8,  render:renderProgress},
+  {id:'adb',      title:'adb 花费（一次 dump = 10~27s，是全流程的瓶颈）', group:'ctl', span:4, render:renderAdb},
+  {id:'log',      title:'实时日志',        group:'ctl', span:12, hint:'work/progress.log，2 秒增量拉取', render:renderLog},
+  {id:'knobs',    title:'可调参数 · 范围与节奏 / 拖动与滚动 / 开关', group:'ctl', span:12,
+   hint:'上限是实测出来的：越过可见窗口就会飞滚漏卡', render:renderKnobs, after:bindKnobs},
+  {id:'devices',  title:'采集设备',        group:'ctl', span:6,  hint:'只决定下一次启动，跑动中不换手',
+   render:renderDevices, after:bindDevices},
+  {id:'runctl',   title:'启动 / 停止采集进程', group:'ctl', span:6, render:renderRunCtl},
+  {id:'h5ocr',    title:'H5 截图 OCR 采集 · 真滚轮（无 CDP）', group:'ctl', span:12,
+   hint:'mt_h5_ocr.py：可随时停止；已滚过的屏不丢，reparse 免费重解析', render:renderH5ocr, after:bindH5ocr},
+  {id:'h5detail', title:'H5 详情页采集 · 点击+剪贴板（1.5 档）', group:'ctl', span:12,
+   hint:'mt_h5_detail.py：逐单点开详情拿商品/价格/费用；跑动中占用鼠标', render:renderH5d, after:bindH5d},
+  {id:'disk',     title:'断点与产物',      group:'ctl', span:12, render:renderDisk},
+  {id:'help',     title:'使用说明',        group:'ctl', span:12, render:renderHelp},
+  {id:'kpi',      title:'概览 · 关键指标', group:'data', span:12, render:renderKpi},
+  {id:'stats',    title:'消费统计 · 月份花费 / 店铺榜 / 时段', group:'data', span:12, render:renderStats},
+  {id:'orders',   title:'已存盘订单',      group:'data', span:8,  render:renderOrders},
+  {id:'holes',    title:'没读全的单',      group:'data', span:4,  hint:'--fill 会重新点开它们', render:renderHoles},
+  {id:'bars',     title:'覆盖月份',        group:'data', span:12, hint:'外卖单数；黄色 = 这个月有洞', render:renderBars},
+];
+const SECT=id=>'pb_'+id;
+
+/* 只建一次外壳的面板（含输入框 / 需要保住滚动位置）。mountPanels() 会清空 BUILT。 */
+let BUILT={};
+function once(id,build){if(BUILT[id])return null;BUILT[id]=true;return build()}
+
+function collapsed(){try{return new Set(JSON.parse(localStorage.getItem('mt.collapsed')||'[]'))}catch(e){return new Set()}}
+function togglePanel(id){const s=collapsed();s.has(id)?s.delete(id):s.add(id);
+  localStorage.setItem('mt.collapsed',JSON.stringify([...s]));
+  const p=document.querySelector(`.panel[data-id="${id}"]`);if(p)p.classList.toggle('collapsed');}
+function mountPanels(){
+  const col=collapsed();
+  BUILT={};
+  for(const g of ['ctl','data']){
+    const el=document.getElementById('tab-'+g);
+    if(!el)continue;
+    el.innerHTML=PANELS.filter(p=>p.group===g).map(p=>`
+      <section class="card panel${col.has(p.id)?' collapsed':''}" data-id="${p.id}" data-span="${p.span}">
+        <div class="phead" onclick="togglePanel('${p.id}')">
+          <h2>${esc(p.title)}${p.hint?` <span class="dim" style="font-weight:400">（${esc(p.hint)}）</span>`:''}</h2>
+          <span class="chev">▾</span>
+        </div>
+        <div class="pbody" id="${SECT(p.id)}"></div>
+      </section>`).join('');
+  }
+}
+function switchTab(name){
+  localStorage.setItem('mt.tab',name);
+  $$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===name));
+  const c=$('#tab-ctl'),d=$('#tab-data');
+  if(c)c.hidden=name!=='ctl';
+  if(d)d.hidden=name!=='data';
+}
+/* 画所有面板；焦点正在哪个面板里就跳过哪个（别打断打字）；单个出错不影响别的 */
+function paint(){
+  for(const p of PANELS){
+    const el=document.getElementById(SECT(p.id));if(!el)continue;
+    if(el.contains(document.activeElement))continue;
+    try{
+      const h=p.render();
+      if(h==null)continue;
+      el.innerHTML=h;
+      if(p.after)p.after();
+    }catch(e){el.innerHTML=`<div class="note">面板渲染失败：${esc(e)}</div>`}
+  }
+}
+
+/* ---------- 头部 ---------- */
+function renderHead(){
+  const r=(S&&S.run)||{}, proc=(S&&S.proc)||{}, kn=(S&&S.knobs)||{};
+  let cls='p-idle', txt='采集进程：空闲';
+  if(proc.running){cls=kn.stop?'p-stop':(kn.pause?'p-pause':'p-run');
+    txt='采集中 pid '+proc.pid+(kn.stop?' · 停止已请求':(kn.pause?' · 已暂停':''));}
+  else if(kn.stop) txt='空闲（stop 标志还挂着，点“继续”再启动）';
+  const dev=r.device||{}, run=r.run||{};
+  $('#hdrstate').innerHTML=`<span class="pill ${cls}">${txt}</span>`+
+    `<span class="pill">设备 ${fmt(dev.serial)} ${fmt(dev.w)}x${fmt(dev.h)}${dev.tablet?' 平板!':''}</span>`+
+    `<span class="pill">游标 ${fmt((S&&S.cursor)||r.frontier)}</span>`+
+    `<span class="pill">目标 ${fmt(run.until||run.target||'列表尽头')}</span>`+
+    (proc.running?`<span class="pill">state ${ago(r.age||0)} 前</span>`:'');
+  $('#hdrsub').textContent=`进度行：${r.progress||'（还没开始）'}`;
+  $('#tick').textContent='刷新 '+((S&&S.now)||'');
+}
+
+/* ---------- 纯展示面板 ---------- */
+function renderKpi(){
+  const c=(S&&S.counts)||{}, st=ST||{}, kind=(ST&&ST.kind)||'外卖';
+  return `<div class="tiles">
+    ${tile('总花费',money(st.total),'acc',kind)} ${tile('订单数',st.n||0,'ok')}
+    ${tile('单均',money(st.avg))} ${tile('商品行',st.items||0)}
+    ${tile('退款单',st.refund||0,st.refund?'warn':'')} ${tile('无下单时间',st.no_time||0,st.no_time?'warn':'')}
+    ${tile('外卖总数',c['外卖']||0,'acc','含 H5+OCR')} ${tile('其中 H5',c['H5']||0)} ${tile('其中 H5-OCR',c['H5-OCR']||0)} ${tile('团购总数',c['团购']||0)}
+    ${tile('待补洞',c['洞']||0,c['洞']?'bad':'')} ${tile('已处理卡片',(S&&S.seen)||0,'acc')}
+    ${tile('游标',fmt(S&&S.cursor))}
+  </div>
+  <div class="note" style="margin-top:8px">统计来自 <code>SOURCES</code> 里选中的采集源（「已存盘订单」面板可切换）；
+    「外卖」一栏把 adb、H5 接口、H5 截图 OCR 抓的同一批订单合在一起，逐单标出<code>来源</code>；统计已跨源去重（店名+分钟级时间）。
+    金额口径是 <code>total</code>（外卖=实付款，团购=实付）。退款单是退回的钱，会拉低总和。</div>`;
+}
+function renderProgress(){
+  const r=(S&&S.run)||{}, run=r.run||{}, pos=r.pos||{}, k=(S&&S.knobs)||{};
+  const n=(run.got||0)+(run.dup||0)+(run.fail||0);
+  const el=run.t0?`本次已用 ${ago(run.elapsed)} · ${run.screens||0} 个列表屏 · ${ago((run.elapsed||0)/Math.max(n,1))}/单`:'（还没开始）';
+  return `<div class="row spread" style="margin-bottom:8px"><span class="sub">${el}</span></div>
+    <div class="phase">${esc(r.phase||'—')}${r.page?`   ｜ 当前屏幕 ${esc(r.page)}`:''}${pos.window?`   ｜ 屏上最老 ${esc(pos.window)}`:''}</div>
+    <div class="tiles" style="margin-top:12px">
+      ${tile('新存单',run.got||0,'ok')} ${tile('重复',run.dup||0)} ${tile('失败',run.fail||0,run.fail?'bad':'')}
+      ${tile('列表屏',run.screens||0)} ${tile('盲跳(已存)',run.blind||0,'acc')}
+      ${tile('合并返回点开',run.merged||0,'acc')} ${tile('漏点(退回重读)',run.miss||0,run.miss?'bad':'')}
+      ${tile('推广卡',run.ads||0)} ${tile('屏上待办',run.todo||0,k.pause?'bad':'')}
+      ${tile('游标',fmt(pos.date||(S&&S.cursor)))}
+      ${tile('上次 dump',r.adb_last?`${(r.adb_last.secs||0).toFixed(1)}s`:'-','acc',
+             r.adb_last?`${((r.adb_last.bytes||0)/1024)|0}KB ${r.adb_last.tag}`:'')}
+    </div>`;
+}
+function renderAdb(){
+  const r=(S&&S.run)||{}, st=r.adb_stats||{};
+  const rows=Object.entries(st).sort((a,b)=>b[1].secs-a[1].secs).map(([t,v])=>
+    `<tr><td>${esc(t)}</td><td class="num">${v.n}</td><td class="num">${v.secs.toFixed(1)}s</td>
+     <td class="num">${(v.secs/v.n).toFixed(1)}s</td><td class="num">${v.min.toFixed(1)}s</td>
+     <td class="num" style="color:${v.max>18?'var(--bad)':'inherit'}">${v.max.toFixed(1)}s</td>
+     <td class="num">${((v.bytes||0)/Math.max(v.n,1)/1024)|0}KB</td></tr>`).join('');
+  return `<div class="scrol" style="max-height:190px"><table>
+    <tr><th>tag</th><th>次数</th><th>合计</th><th>均值</th><th>最快</th><th>最慢</th><th>均树</th></tr>
+    ${rows||'<tr><td class="dim" colspan="7">还没有 adb 调用</td></tr>'}
+    <tr><td class="dim" colspan="7">最近一步：${esc(r.adb_summary||'-')}</td></tr></table></div>
+    <div class="note" style="margin-top:8px">最慢..最快 就是 dump 漂移；别当成"页面变重了"。</div>`;
+}
+function monthBars(months,key){
+  const ks=Object.keys(months||{}).sort();
+  if(!ks.length)return '<div class="note">还没有数据。</div>';
+  const vals=ks.map(k=>months[k][key]||0), max=Math.max(1,...vals);
+  return `<div class="bars">${ks.slice(-16).map(k=>{const v=months[k][key]||0;
+    return `<div class="bar spend" style="height:${Math.max(5,v/max*100)}%" title="${k}: ¥${v}">
+      <i>${'¥'+Math.round(v)}</i><b>${k.slice(2)}</b></div>`}).join('')}</div><div style="height:22px"></div>`;
+}
+function hbars(items){
+  items=items||[];if(!items.length)return '<div class="note">还没有数据。</div>';
+  const max=Math.max(1,...items.map(x=>Math.abs(x.spend)));
+  return items.map(x=>`<div class="hrow" title="${esc(x.shop)}：¥${x.spend} / ${x.n} 单">
+    <div class="nm">${esc(x.shop)}</div>
+    <div class="track"><div class="fill" style="width:${Math.max(2,Math.abs(x.spend)/max*100)}%"></div></div>
+    <div class="amt">${money(x.spend)} <span class="dim">${x.n}单</span></div></div>`).join('');
+}
+function hourBars(hours){
+  const max=Math.max(1,...hours);
+  return `<div class="bars" style="height:80px">${hours.map((v,i)=>
+    `<div class="bar" style="height:${Math.max(4,v/max*100)}%" title="${i}点: ${v} 单">
+      ${i%3===0?`<b>${i}</b>`:''}</div>`).join('')}</div><div style="height:19px"></div>`;
+}
+function weekBars(wk){
+  const max=Math.max(1,...Object.values(wk));
+  return `<div class="bars" style="height:80px">${WK.map(k=>
+    `<div class="bar" style="height:${Math.max(4,(wk[k]||0)/max*100)}%" title="${k}: ${wk[k]||0} 单">
+      <i>${wk[k]||0}</i><b>${k.slice(1)}</b></div>`).join('')}</div><div style="height:19px"></div>`;
+}
+function srcSplit(ss,dup){
+  if(!ss||ss.length<2)return '';            // 单一来源的档没什么好拆的
+  return `<div class="note" style="margin-top:6px">来源拆分（去重后各源独有）：`+
+    ss.map(s=>`<span class="tag acc">${esc(s.label)}</span>${s.n} 单 / ${money(s.total)}`).join('　')+
+    (dup&&dup.dropped?`；同一单多源重复 ${dup.dropped} 行，统计只计一次`:'')+`</div>`;
+}
+function renderStats(){
+  if(!ST)return '<div class="note">统计加载中…</div>';
+  return `<div class="cols2">
+    <div><h3>每月花费（${esc(ST.kind||'')}）</h3>${monthBars(ST.months,'spend')}
+      <div class="note">共 ${Object.keys(ST.months||{}).length} 个月有数据。</div>${srcSplit(ST.sources,ST.dedup)}</div>
+    <div><h3>店铺榜 TOP（按花费）</h3>${hbars(ST.shops)}
+      <div class="note">只统计当前采集源；切换「已存盘订单」里的来源会一起变。</div></div>
+  </div><div class="hr"></div><div class="cols2">
+    <div><h3>下单时段（0~23 点）</h3>${hourBars(ST.hours||Array(24).fill(0))}</div>
+    <div><h3>星期分布</h3>${weekBars(ST.weekdays||{})}
+      <div class="note">只看有精确下单时间的单：${ST.with_time||0} 单有、${ST.no_time||0} 单没有。</div></div>
+  </div>`;
+}
+function renderHoles(){
+  if(!H)return '<div class="note">加载中…</div>';
+  return `<div class="scrol" style="max-height:300px"><table>
+      <tr><th>店</th><th class="num">金额</th><th>列表时间</th><th>原因</th><th>件</th></tr>
+      ${H.rows.map(r=>`<tr><td>${esc(r.shop)}</td><td class="money">${fmt(r.total)}</td>
+        <td class="mut">${esc((r.list_time||'').slice(0,16))}</td>
+        <td>${(r.problems||[]).map(x=>`<span class="tag bad">${esc(x)}</span>`).join('')}</td>
+        <td class="dim">${esc(r.count_txt||'')}</td></tr>`).join('')
+        ||'<tr><td class="dim" colspan="5">没有洞。</td></tr>'}
+      <tr><td class="dim" colspan="5">共 ${H.total} 条 · 不写进 seen_sig，--fill 会重新点开</td></tr></table></div>`;
+}
+function renderBars(){
+  const m=(S&&S.months)||{}, hk=(S&&S.hole_kinds)||{};
+  const ks=Object.keys(m).sort(), max=Math.max(1,...Object.values(m));
+  return `<div class="bars">${ks.slice(-18).map(k=>
+      `<div class="bar" style="height:${Math.max(6,m[k]/max*100)}%" title="${k}: ${m[k]} 单">
+        <i>${m[k]}</i><b>${k.slice(2)}</b></div>`).join('')||'<div class="note">还没有外卖单。</div>'}
+    </div><div style="height:22px"></div>
+    <div class="note">待补洞按原因：${Object.entries(hk).map(([k,v])=>
+      `<span class="tag bad">${esc(k)} ×${v}</span>`).join('')||'（没有）'}</div>`;
+}
+function renderHelp(){
+  return `<div class="note" style="margin-bottom:10px">页面分成两个页签：<b>采集控制</b>（实时：操作时间线、进度、日志、参数、设备、启动）
+    —— <b>数据浏览</b>（已存盘：统计、订单、导出）。数据不会混进采集过程里。</div>
+    <div class="cols2">
+    <div><h3>一趟采集在看什么</h3><ul class="note">
+      <li><b>操作时间线</b>：一行一个动作 —— 进列表 / 点开某单 / 读详情第 N 屏 / 滚了几屏 / 存盘 / 记洞 / 返回。
+        判断"它到底点了啥、退出了几次"就看这条线（来源 <code>work/events.jsonl</code>）。</li>
+      <li><b>当前进度</b>：心跳、每单耗时、游标位置；<code>phase</code> 是此刻正在花的钱（一次 dump 10~27s 内不打别的字）。</li>
+      <li><b>adb 花费</b>：按 tag 的次数/合计/均值/最快..最慢/平均树大小 —— 最慢..最快 就是 dump 漂移。</li>
+      <li><b>概览 / 统计</b>：花费、店铺榜、月份、时段；换采集源一起变。</li>
+      <li><b>没读全的单</b>：带原因入库，不进 seen_sig，<code>--fill</code> 会重新点开。</li>
+    </ul></div>
+    <div><h3>能边跑边改的</h3><ul class="note">
+      <li>参数改动写进 <code>data/work/knobs.json</code>，采集进程每步按 mtime 读一次 —— <b>下一步边界生效</b>。</li>
+      <li>数值都会被夹到实测安全范围（手打 <code>ff_chunks=9</code> 只会拿到 4），不会无声跳卡。</li>
+      <li><b>暂停</b>发生在两次 adb 调用之间；<b>优雅停止</b>=读完当前单再退。</li>
+      <li>跑动中<b>不能换设备</b>：一台机=一段页面状态与卡片几何，换手会把连续性判成空洞。</li>
+    </ul></div>
+  </div><div class="hr"></div>
+  <div class="note">命令行等价物：<code>just run</code>（本控制台）· <code>just scrape</code> · <code>just fill</code> ·
+    <code>just tg</code> · <code>just export</code> · <code>just test</code> · <code>just devices</code>。
+    扩展：后端加 <code>GET_ROUTES / SOURCES</code>，前端加 <code>PANELS</code> 一个条目即可。</div>`;
+}
+
+/* ---------- 操作时间线（外壳一次；每步一条，来自 work/events.jsonl） ---------- */
+const EVK={TAP:['点开','var(--acc)'],BACK:['返回','#c8a6ff'],LIST:['列表','var(--ok)'],
+  SCROLL:['滚动','#7fa8d8'],READ:['读详情','var(--acc2)'],FF:['快进','var(--warn)'],
+  SAVE:['存盘','var(--ok)'],HOLE:['洞','var(--bad)'],SKIP:['盲跳','var(--muted)'],
+  START:['启动','#e8eefb'],DONE:['收工','var(--ok)'],STEP:['步骤','var(--muted)'],
+  NAV:['页面','#8fd0ff']};
+let evOff=null, evList=[], evFilterKind='all';
+function renderTimeline(){
+  return once('timeline',()=>`<div class="row" style="margin-bottom:8px">
+      <input type="text" id="evFilter" placeholder="过滤步骤：点开 / 返回 / 存盘 / 店名…" style="flex:1"
+             oninput="updateTimeline()">
+      <label class="sw" style="padding:0"><input type="checkbox" id="evScroll" checked
+             onchange="window._evas=this.checked"> 自动滚动</label>
+      <button class="ghost sm" onclick="evList=[];updateTimeline()">清屏</button>
+    </div>
+    <div class="chips" id="evChips" style="margin-bottom:8px"></div>
+    <div class="scrol" id="evBox" style="max-height:400px"><div id="evList"></div></div>
+    <div class="note" style="margin-top:6px" id="evFoot"></div>`);
+}
+function updateTimeline(){
+  const chips=$('#evChips');
+  if(chips)chips.innerHTML=['all'].concat(Object.keys(EVK)).map(k=>{
+    const nm=k==='all'?'全部':EVK[k][0];
+    return `<span class="chip${evFilterKind===k?' on':''}" onclick="evFilterKind='${k}';updateTimeline()">${nm}</span>`
+  }).join('');
+  const box=$('#evList');if(!box)return;
+  if(hasSelectionIn(box))return;      // same as the log: never yank text out from under a selection
+  const f=($('#evFilter')&&$('#evFilter').value.trim())||'';
+  let rows=evList.slice(-600);
+  if(evFilterKind!=='all')rows=rows.filter(e=>e.kind===evFilterKind);
+  if(f)rows=rows.filter(e=>((e.msg||'')+' '+(e.kind||'')).includes(f));
+  // 一步一步地记，逐屏快进就是几百条形状相同的；按形状折叠，点开看全部
+  const groups=foldRuns(rows.map(e=>({t:e.t||'',text:e.msg||'',key:shapeKey((e.msg||'').trim()),
+                                       ev:e,det:[]})),3);
+  box.innerHTML=groups.map(g=>g.run?evRun(g):evRow(g.ev)).join('')
+    ||`<div class="note">还没有步骤。点「启动采集」后，这里会一行一行显示：
+       进入哪个页面、点开哪一单、滚了几屏、读了详情第几屏、存盘/记洞各是什么 —— 一行一个动作。</div>`;
+  const foot=$('#evFoot');
+  if(foot){
+    const starts=evList.filter(e=>e.kind==='START');
+    const last=starts.slice(-1)[0];
+    foot.textContent=`共 ${evList.length} 步${last?` · 本次启动 ${last.t}（${last.msg}）`:''}`
+      +` · 只显示最后 600 步，用上面的筛选框缩范围`;
+  }
+  const sc=$('#evBox');if(sc&&(window._evas!==false))sc.scrollTop=sc.scrollHeight;
+}
+function evRow(e){
+  const m=EVK[e.kind]||EVK.STEP;
+  const big=e.kind==='START'||e.kind==='DONE'||e.kind==='HOLE';
+  return `<div class="ev${big?' big':''}" style="border-left-color:${m[1]}">
+    <span class="t">${esc(e.t||'')}</span>
+    <span class="tag" style="color:${m[1]};border-color:${m[1]}">${m[0]}</span>
+    <span class="m">${esc(e.msg||'')}</span></div>`;
+}
+function evRun(g){
+  const a=g.ents[0],b=g.ents[g.ents.length-1];
+  return `<div class="ev big" style="border-left-color:var(--acc2)">
+    <span class="t">${esc(g.t)}</span>
+    <span class="tag" style="color:var(--acc2);border-color:var(--acc2)">×${g.n}</span>
+    <span class="m"><span class="open" onclick="toggleRun(this)">▸</span> 连续 ${g.n} 步同类 · ${leadLabel(a.text)}
+      <span class="det">起 ${esc(a.text)}</span><span class="det">止 ${esc(b.text)}</span>
+      <span class="det full" hidden>${g.ents.map(e=>esc((e.t||'')+' '+(e.ev.kind||'')+' '+(e.text||''))).join('<br>')}</span></span></div>`;
+}
+async function pullEvents(){
+  try{
+    const d=await get('/api/events'+(evOff==null?'':'?offset='+evOff));
+    if(evOff==null){evList=d.events}else{evList=evList.concat(d.events)}
+    evOff=d.offset;evList=evList.slice(-1500);
+  }catch(e){return}
+  updateTimeline();
+}
+
+/* ---------- 日志怎么读：动作行在上，机器细节折在下，重复的轮次合成一条 ----------
+   progress.log 一行一个时间戳。行首 4 空格的是纯机器数字（mt.py 的 `    adb 12.5s 89KB list`，
+   一次 adb 调用的耗时与字节数）：折进它上面那个动作，点开才看。连续 3 条以上"形状"相同的行
+   = 同一件事重复做（第 1172 轮、第 1173 轮…），6768 行的日志里九成是这个，压成一条首尾摘要。
+
+   "形状"抹掉轮次号/数量/日期，但保留文字：`第 3 轮：滚动前进` 和 `第 4 轮：滚动没动` 不合并。 */
+const TSRE=/^(\d{2}:\d{2}:\d{2}) (.*)$/;
+/* 只有这几类才是"重复劳动"，逐单打开卡片的一行行不合并——那是有信息的，合了反而藏掉真单 */
+const FOLDABLE=/^(第 \d+ 轮：(?:\d+ 张卡已处理完|屏幕没画出卡片|屏上只有)|快进第 \d+ 次：|· 快进第 \d+ 次：)/;
+function shapeKey(t){return t.replace(/\d{4}-\d{2}-\d{2}/g,'DATE').replace(/\d+(\.\d+)?/g,'N')}
+function parseLog(lines){
+  const out=[];
+  for(const raw of lines){
+    const m=TSRE.exec(raw), body=m?m[2]:raw;
+    const ind=body.length-body.replace(/^\s+/,'').length;
+    if(ind>=4&&out.length){out[out.length-1].det.push(body.trim());continue}
+    out.push({t:m?m[1]:'',text:body,key:shapeKey(body.trim()),det:[]});
+  }
+  return out;
+}
+function foldRuns(ents,min){
+  const out=[];
+  for(let i=0;i<ents.length;){
+    let j=i+1;
+    while(j<ents.length&&FOLDABLE.test(ents[i].text.trim())&&ents[j].key===ents[i].key)j++;
+    if(j-i>=min)out.push({run:true,n:j-i,t:ents[i].t,t2:ents[j-1].t,ents:ents.slice(i,j)});
+    else for(let k=i;k<j;k++)out.push(ents[k]);
+    i=j;
+  }
+  return out;
+}
+function leadLabel(t){
+  t=t.trim();
+  if(/^第 \d+ 轮：.*张卡已处理完/.test(t))return '主循环每轮小结';
+  if(/^第 \d+ 轮：屏幕没画出卡片/.test(t))return '空白屏重试';
+  if(/^第 \d+ 轮：屏上只有/.test(t))return '只有推广卡重试';
+  if(/快进第 \d+ 次/.test(t))return '快进推进';
+  return '同类步骤';
+}
+function toggleDet(el){
+  const d=el.closest('.lg,.ev').querySelector('.det:not(.full)');if(!d)return;
+  d.hidden=!d.hidden;el.textContent=(d.hidden?'▸ ':'▾ ')+el.textContent.slice(2);
+}
+function toggleRun(el){
+  // Accepts the caret or the row: the handler sits on the caret only, so a click on the message
+  // text selects it instead of folding the row away under the cursor.
+  const row=el.closest('.lg,.ev')||el;
+  const d=row.querySelector('.det.full');if(!d)return;
+  d.hidden=!d.hidden;
+  const o=row.querySelector('.open');if(o)o.textContent=d.hidden?'▸':'▾';
+}
+
+/* ---------- 日志（外壳只建一次，之后只动 chips + 列表，保住滚动与过滤框） ---------- */
+const LOGLV={'进度':'hl','adb':'adb','错误':'err','结果':'good','其它':'dim'};
+function tagLine(l){
+  return l.startsWith('  ·')||l.startsWith('进度')?'hl':
+    (/^\s*\|\s*adb|^    adb|adb /.test(l))?'adb':
+    (/FAIL|INCOMPLETE|BLIND MISS|FATAL|abort|参数已生效/.test(l))?'err':
+    (/paused|resumed|slider|验证码/.test(l))?'warnl':
+    (/->|团购 ->|saved/.test(l))?'good':'dim';
+}
+function logMatch(l){const c=tagLine(l);
+  if(logLevel==='all')return true;
+  if(logLevel==='其它')return c==='dim'||c==='warnl';
+  return c===LOGLV[logLevel];}
+function renderLog(){
+  return once('log',()=>`<div class="row" style="margin-bottom:8px">
+      <input type="text" id="logFilter" placeholder="过滤：进度 / 快进 / 店名…" style="flex:1"
+             oninput="renderLogInto()">
+      <label class="sw" style="padding:0"><input type="checkbox" id="autoScroll" checked
+             onchange="window._as=this.checked"> 自动滚动</label>
+      <button class="ghost sm" onclick="copyLog()">复制显示的日志</button>
+      <button class="ghost sm" onclick="logLines=[];renderLogInto()">清屏</button>
+    </div>
+    <div class="chips" id="logChips" style="margin-bottom:8px"></div>
+    <div class="scrol" id="logBox" style="max-height:430px"><div class="log" id="logPre"></div></div>
+    <div class="note" style="margin-top:6px" id="logFoot"></div>`);
+}
+function logRow(e){
+  const cls=tagLine((e.t?e.t+' ':'')+e.text);
+  const has=e.det.length>0;
+  const head=has?`<span class="open" onclick="toggleDet(this)">▸ ${e.det.length} 条 adb 细节</span> `:'';
+  const det=has?`<div class="det" hidden>${e.det.map(esc).join('<br>')}</div>`:'';
+  return `<div class="lg ${cls}"><span class="lt">${esc(e.t)}</span>`
+    +`<span class="lm">${head}${esc(e.text)}${det}</span></div>`;
+}
+function logRun(g){
+  const a=g.ents[0],b=g.ents[g.ents.length-1];
+  return `<div class="lg lgrun">
+    <span class="lt">${esc(g.t)}</span>
+    <span class="lm"><span class="open" onclick="toggleRun(this)">▸</span> 连续 ${g.n} 行同类步骤 · ${leadLabel(a.text)}
+      <span class="end"><b>起</b>${esc(a.text.trim())}</span>
+      <span class="end"><b>止</b>${esc(b.text.trim())}</span>
+      <div class="det full" hidden>${g.ents.map(e=>esc(e.t+' '+e.text)).join('<br>')}</div></span></div>`;
+}
+function logShown(){
+  // Exactly what the panel is displaying (filter + level + the same 900-line window), so "复制"
+  // hands over what the person is looking at rather than some other slice of the log.
+  const f=($('#logFilter')&&$('#logFilter').value.trim())||'';
+  const raw=(f?logLines.filter(l=>l.includes(f)):logLines).filter(logMatch).slice(-900);
+  return {raw:raw,groups:foldRuns(parseLog(raw),3)};
+}
+function copyLog(){
+  const raw=logShown().raw;
+  if(!raw.length){flash('没有可复制的日志');return}
+  navigator.clipboard.writeText(raw.join('\n')).then(
+    ()=>flash(`已复制 ${raw.length} 行日志到剪贴板`),
+    ()=>flash('复制被浏览器拦了：直接拖选文字也能复制',true));
+}
+function hasSelectionIn(box){
+  const s=window.getSelection();
+  if(!s||s.isCollapsed||!box)return false;
+  const n=s.anchorNode;
+  return !!n&&box.contains(n.nodeType===1?n:n.parentNode);
+}
+function renderLogInto(){
+  const box=$('#logBox');
+  // Rebuilding innerHTML destroys the selection mid-drag, which is why copying the log used to be
+  // a fight with the 2s poll. A selection inside the box wins: skip this refresh, keep the text.
+  if(hasSelectionIn(box))return;
+  const f=($('#logFilter')&&$('#logFilter').value.trim())||'';
+  const chips=$('#logChips');
+  if(chips)chips.innerHTML=['all','进度','adb','错误','结果','其它'].map(k=>{
+    const nm=k==='all'?'全部':k;
+    return `<span class="chip${logLevel===k?' on':''}" onclick="logLevel='${k}';renderLogInto()">${nm}</span>`}).join('');
+  const pre=$('#logPre');if(!pre)return;
+  const shown=logShown(), groups=shown.groups;
+  pre.innerHTML=groups.map(g=>g.run?logRun(g):logRow(g)).join('')
+    ||`<div class="note">还没有日志。点「启动采集」后这里会一行一个动作，重复的轮次自动折起来。</div>`;
+  const foot=$('#logFoot');
+  if(foot)foot.textContent=`拉到 ${shown.raw.length} 行，折叠成 ${groups.length} 条显示`
+    +`（点 ▸ 展开细节或完整重复；选中文字时刷新会自动让路）· 只保留最近 3000 行`;
+  if((window._as!==false)&&box)box.scrollTop=box.scrollHeight;
+}
+
+/* ---------- 订单表（外壳一次，之后只换 option 与 tbody） ---------- */
+function sourceOptions(sel){
+  const src=(S&&S.sources)||[{key:'外卖',label:'外卖'}];
+  return src.map(s=>`<option value="${esc(s.key)}"${s.key===sel?' selected':''}>${esc(s.label)}</option>`).join('');
+}
+function renderOrders(){
+  return once('orders',()=>`<div class="row" style="margin-bottom:8px">
+      <select id="kindSel" onchange="onKindChange()"></select>
+      <select id="monthSel" onchange="pullOrders()"><option value="">全部月份</option></select>
+      <input type="text" id="q" placeholder="搜店名/订单号/商品…" onkeydown="if(event.key==='Enter')pullOrders()">
+      <button class="ghost sm" onclick="pullOrders()">搜索</button>
+      <span class="right"></span>
+      <button class="ghost sm" onclick="dl($('#kindSel').value,'csv',$('#monthSel').value)">导出 CSV</button>
+      <button class="ghost sm" onclick="dl($('#kindSel').value,'json',$('#monthSel').value)">导出 JSONL</button>
+    </div>
+    <div class="scrol" style="max-height:400px"><table id="ordTab">
+      <tr><th>下单时间</th><th>店</th><th>状态</th><th class="num">金额</th><th>件</th><th>订单号</th><th>来源</th><th>问题</th></tr>
+      </table></div>`);
+}
+function updateOrders(){
+  const ks=$('#kindSel');if(!ks)return;
+  if(!ks.contains(document.activeElement)&&!ks.options.length)ks.innerHTML=sourceOptions(ks.value||'外卖');
+  if(S&&S.sources&&ks.options.length!==S.sources.length)ks.innerHTML=sourceOptions(ks.value);
+  const kind=ks.value||'外卖';
+  const ms=$('#monthSel');
+  if(ms&&!ms.contains(document.activeElement)){
+    const cur=ms.value;
+    const src=(ST&&ST.kind===kind&&ST.months)||null;
+    const opts=src?Object.keys(src).sort().reverse().map(k=>`<option value="${k}">${k} (${src[k].n})</option>`).join('')
+      :Object.keys((S&&S.months)||{}).sort().reverse().map(k=>`<option value="${k}">${k} (${S.months[k]})</option>`).join('');
+    ms.innerHTML='<option value="">全部月份</option>'+opts;
+    ms.value=cur;
+  }
+  const tab=$('#ordTab');if(!tab)return;
+  const rows=(O&&O.rows)||[];
+  tab.innerHTML=`<tr><th>下单时间</th><th>店</th><th>状态</th><th class="num">金额</th><th>件</th><th>订单号</th><th>来源</th><th>问题</th></tr>`+
+    (O?rows.map(r=>`<tr style="cursor:pointer" data-no="${esc(r.order_no||'')}" title="点一行看全部明细">
+        <td>${esc((r.time||'').slice(0,16))}</td><td>${esc(r.shop)}</td><td class="mut">${esc(r.status)}</td>
+        <td class="money" ${Number(r.total)<0?'style="color:var(--bad)"':''}>${fmt(r.total)}</td>
+        <td>${esc(r.n||('行 '+r.items))}</td><td class="dim">${esc(r.order_no||'')}</td>
+        <td><span class="tag acc">${esc(r.source||'')}</span></td>
+        <td>${(r.problems||[]).map(x=>`<span class="tag bad">${esc(x)}</span>`).join('')}${r.refund?'<span class="tag pad">退</span>':''}</td>
+      </tr>`).join('')+`<tr><td class="dim" colspan="8">命中 ${O.total} 单（点一行看全部明细）</td></tr>`
+      :'<tr><td class="dim" colspan="8">加载中…</td></tr>');
+  $$('#ordTab tr[data-no]').forEach(tr=>tr.onclick=()=>showDetail(tr.dataset.no));
+}
+function onKindChange(){const ms=$('#monthSel');if(ms)ms.value='';pullOrders();pullStats()}
+
+/* ---------- 可调参数 ---------- */
+/* 一句话成本模型，写在面板顶上：真正贵的是 dump，拖动几乎不要钱。
+   下面每条 why 都按「管什么 / 调大调小会怎样 / 什么时候动它」写。 */
+const COST_NOTE='一次 adb dump 要 10~33s（跑越久越慢），一次拖动不到 1s。所以提速的关键是<b>让每次 dump 多走一点</b>，而不是把单次拖得更远——拖得越远越容易跳过没存的卡。';
+const KNOBS=[
+ {g:'range',k:'beat',nm:'进度行间隔',u:'秒',why:'多久打一行「进度」心跳；0=每条日志都打。只影响屏幕刷得快不快，跟采集速度无关。刷屏烦就调大。'},
+ {g:'range',k:'until',nm:'采到这天就收工',type:'date',why:'滚到这一天（含）就停。留空=一直采到列表尽头。跑动中改，下一张卡片起生效。想只补最近几个月时填它。'},
+ {g:'range',k:'bottom_stalls',nm:'列表底部判定',u:'屏',why:'连续这么多屏没有新卡片、也没往下移动，就判定已到列表尽头。调小=可能提前收工、漏掉老单；调大=在空屏上白花好几次 dump。默认 4，够稳，一般不碰。'},
+ {g:'range',k:'ff_chunks',nm:'快进每拖几段',u:'段',why:'快进时一次拖动拉多远：1 段=0.18 屏高≈443px。3 段≈1328px 是能稳定解析的上限，再大就会整屏跳过没存过的卡。默认 3，别动。'},
+ {g:'range',k:'ff_runs',nm:'快进每 dump 连拖几次',u:'次',why:'离目标还很远时，在一条 adb 命令里连着拖几次再 dump——每多拖一次就省下一次 10~33s 的 dump。1=最保守，3=最快。离目标近了它会自动退回 1，不会跳过没存的单。默认 3。'},
+ {g:'range',k:'ff_headroom',nm:'快进安全余量',u:'个最宽步',why:'只有「屏上最老日期比目标至少老这么多步」时才敢狠拖；一进这个余量带就减速细扫，防止跳过没存过的单。调小=收尾段更快但更险；默认 4。它只管收尾那几十天，不是总时长的杠杆。'},
+ {g:'drag',k:'list_drag_ms',nm:'列表正常滚动时长',u:'毫秒',why:'（不加 --fill 的）主循环每屏拖一次用的时长，距离固定 2 段。这是拖动动画的时长：太长会甩飞跳过卡片，太短一屏走不了几张卡。默认 800。'},
+ {g:'drag',k:'list_drag_stall_ms',nm:'列表卡住时的滚动',u:'毫秒',why:'列表原地不动、连拖几次没反应时，改用的一次更长拖动帮它脱困。正常滚动时用不到它。'},
+ {g:'drag',k:'det_drag_rows',nm:'详情：大拖（还差商品行）',u:'像素',why:'详情上半只有商品行时，一次滚 1750px≈大半屏，省 dump。这里拖过头不丢数据（要命的订单信息还在下面），可以放心调大。'},
+ {g:'drag',k:'det_drag_info',nm:'详情：订单信息里挪动',u:'像素',why:'进到「订单信息」区后每行只有一行高，大拖会整块跨过 下单时间/订单号码——那正是对账要的键。这里必须慢慢爬，默认 700，别调大。'},
+ {g:'drag',k:'det_drag_default',nm:'详情：默认拖动',u:'像素',why:'详情页行还没采齐、又不属于上面两种情况时的保底拖动距离。默认 1200。'},
+ {g:'drag',k:'det_max_steps',nm:'详情最多滚几屏',u:'屏',why:'一页详情最多滚这么多步就放弃。调大能救超大套餐单，代价是每多一步就多一次 10~33s 的 dump。默认 30。'},
+];
+const SWITCHES=[
+ {k:'pause',nm:'暂停',why:'卡在下一步边界停手：不做新的 adb 调用，游标和已存数据都不动。恢复后从原屏幕接着走。'},
+ {k:'stop',nm:'请求停止',why:'读完手上这单、游标落盘后自己干净退出。想立刻掐断用页面上的「强制结束」。'},
+ {k:'tg',nm:'只采团购/到店',why:'碰到外卖详情页直接返回不读。从下一张卡片起生效。'},
+ {k:'quiet',nm:'安静模式',why:'屏幕不打心跳和进度行，文件照写。丢后台跑时用。'},
+];
+function knobVal(k){
+  if(S&&S.proc&&S.proc.running&&S.run&&S.run.knobs&&k in S.run.knobs)return S.run.knobs[k];
+  return (S&&S.knobs)?S.knobs[k]:undefined;
+}
+function ctlRow(d,ctrl){
+  return `<div class="knob"><div><div class="nm">${esc(d.nm)}</div>
+    <div class="note">${d.u?`<span class="tag">${esc(d.u)}</span>`:''}${esc(d.k)}</div></div>
+    <div><div class="row">${ctrl}</div><div class="why">${esc(d.why)}</div></div><div></div></div>`;
+}
+function knobCtl(d){
+  const v=knobVal(d.k);
+  if(d.type==='date')return ctlRow(d,`<input type="date" data-k="${d.k}" value="${v||''}">`);
+  if(typeof v==='boolean')return '';
+  const rg=((S&&S.ranges)||{})[d.k]||[0,10000];
+  const num=`<input type="number" data-k="${d.k}" value="${v==null?'':v}" min="${rg[0]}" max="${rg[1]}">`;
+  const sl=`<input type="range" data-k="${d.k}" value="${v==null?rg[0]:v}" min="${rg[0]}" max="${Math.min(rg[1],rg[0]+3000)}">`;
+  return ctlRow(d,`<div>${sl}<div class="note">范围 ${rg[0]} .. ${rg[1]}${d.u||''}</div></div>${num}`);
+}
+function renderKnobs(){
+  return `<div class="note" style="margin:0 0 10px">${COST_NOTE}</div>
+  <div class="cols2">
+    <div><h3>范围与节奏</h3>${KNOBS.filter(d=>d.g==='range').map(knobCtl).join('')}</div>
+    <div><h3>拖动与滚动</h3>${KNOBS.filter(d=>d.g==='drag').map(knobCtl).join('')}</div>
+  </div><div class="hr"></div><h3>开关</h3><div class="cols2">${SWITCHES.map(s=>{
+    const v=knobVal(s.k);
+    return `<div class="sw"><input type="checkbox" data-bool="${s.k}" id="sw_${s.k}" ${v?'checked':''}>
+      <label for="sw_${s.k}"><span>${esc(s.nm)}</span> <span class="note">${esc(s.why)}</span></label></div>`}).join('')}</div>`;
+}
+function bindKnobs(){
+  $$('[data-k],[data-bool]').forEach(el=>{
+    const push=()=>{
+      const b={};
+      if(el.dataset.bool!==undefined)b[el.dataset.bool]=el.checked;
+      else b[el.dataset.k]=el.type==='date'?(el.value||''):Number(el.value);
+      $$('[data-k="'+el.dataset.k+'"]').forEach(o=>{if(o!==el&&o.type!=='date')o.value=el.value});
+      post('/api/knobs',b);
+    };
+    if(el.type==='range')el.addEventListener('input',()=>{
+      const n=el.parentElement.querySelector('input[type=number][data-k="'+el.dataset.k+'"]');
+      if(n)n.value=el.value;});
+    el.addEventListener('change',push);
+  });
+}
+
+/* ---------- 采集设备 ---------- */
+function renderDevices(){
+  if(!DEV)return '<div class="note">扫描 adb 中…</div>';
+  const d=DEV;
+  const auto=`<label class="dev${d.chosen?'':' on'}"><input type="radio" name="dev" value=""
+    ${d.chosen?'':'checked'}><span style="flex:1"><span class="who">自动选择</span>
+    <span class="sn">在装了美团的设备里挑手机；平板永远不自动选</span></span></label>`;
+  const rows=d.devices.map(x=>`<label class="dev${x.serial===d.chosen?' on':''}">
+      <input type="radio" name="dev" value="${esc(x.serial)}"${x.serial===d.chosen?' checked':''}>
+      <span style="flex:1"><span class="who">${esc(x.model||'未知型号')}</span>
+      <span class="sn">${esc(x.serial)} · ${x.w}x${x.h}</span></span>
+      ${x.tablet?'<span class="tag pad">平板：订单列表短得多</span>':'<span class="tag">手机</span>'}
+      ${x.meituan?'':'<span class="tag bad">没装美团</span>'}
+      ${x.serial===d.current?'<span class="tag now">正在跑</span>':''}</label>`).join('');
+  return `<div class="devs">${d.devices.length?auto+rows:
+    '<div class="note">adb 现在一个设备都看不到：插好数据线、在手机上点允许调试，再重新扫描。</div>'}</div>
+    <div class="row" style="margin-top:10px"><button class="ghost sm" onclick="pullDevices(true)">↻ 重新扫描 adb</button>
+      <span class="note">adb 看到 ${d.devices.length} 台${d.env?
+        ` · 环境变量 MT_ADB_SERIAL=${esc(d.env)} 会盖过这里`:''}</span></div>`;
+}
+function bindDevices(){
+  $$('#pb_devices input[name=dev]').forEach(i=>
+    i.onchange=()=>post('/api/device',{serial:i.value}).then(()=>pullDevices()));
+}
+
+/* ---------- 启动 / 停止（外壳一次，输入值不会被轮询清掉） ---------- */
+function renderRunCtl(){
+  return once('runctl',()=>{
+    const fields=[['until','采到这天收工','date'],['ff','先快进到这天','date'],
+                  ['beat','进度间隔秒','number']];
+    const boxes=[['fill','补洞 --fill（推荐：只点开没存的）'],['no_ff','不快进 --no-ff'],['tg','只团购 --tg'],
+                 ['resume','已存的盲跳 --resume'],['resume_all','连有问题也盲跳 --resume-all'],['quiet','安静 --quiet']];
+    return `<div class="split">${fields.map(f=>`<div><label class="fl">${f[1]}</label>
+        <input type="${f[2]}" id="rf_${f[0]}" style="width:100%"></div>`).join('')}</div>
+      <div class="cols2" style="margin-top:10px">${boxes.map(([k,nm])=>
+        `<label class="sw"><input type="checkbox" id="rf_${k}"><span>${esc(nm)}</span></label>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button id="bStart" class="good">▶ 启动采集</button>
+        <span class="note" id="runNote"></span></div>
+      <div class="note" style="margin-top:10px">控制台起的进程会显式带上 --serial，压得过终端遗留的环境变量。
+        "优雅停止"只写 <code>stop=true</code>（读完当前单再退）；"强制结束"直接杀掉 <code>run.json</code>
+        里记的那个 pid，无论它是本控制台起的还是你在终端起的。
+        <b>关掉控制台（Ctrl+C）会连带结束这里启动的采集</b>；你在终端手工起的采集不归它管，照跑。</div>`;
+  });
+}
+function updateRunCtl(){
+  const p=(S&&S.proc)||{}, note=$('#runNote');
+  if(note)note.textContent=(p.running?`正在跑：pid ${p.pid}｜参数 ${(p.args||[]).join(' ')}`:
+    (p.exit!=null?`上次进程退出码 ${p.exit}`:'没有采集进程'))+
+    (DEV?`｜这次会用：${DEV.chosen||'自动选（优先手机）'}`:'');
+  const b=$('#bStart');if(!b)return;
+  b.disabled=!!p.running;
+  b.onclick=()=>{
+    const body={};
+    ['until','ff'].forEach(k=>{const v=$('#rf_'+k).value;if(v)body[k]=v});
+    ['beat'].forEach(k=>{const v=$('#rf_'+k).value;if(v)body[k]=Number(v)});
+    ['fill','no_ff','tg','resume','resume_all','quiet'].forEach(k=>body[k]=$('#rf_'+k).checked);
+    post('/api/run',body).then(()=>pullDevices(true));
+  };
+}
+
+/* ---------- 断点与产物（外壳一次，游标日期不会被轮询清掉） ---------- */
+function renderDisk(){
+  return once('disk',()=>`<div class="tiles" id="diskTiles"></div><div class="hr"></div>
+    <div class="row"><div style="flex:1"><label class="fl">改写游标（下次从这天开始往老里采）</label>
+        <input type="date" id="curDate"></div>
+      <button id="bCursor" class="warn" style="align-self:end">写入 cursor.txt</button></div>
+    <div class="note" style="margin-top:8px">游标是"已经采到多老"的凭证；往新了改会让下次重爬中间那段，
+      往老了改会跳过没采的部分。需要点两次确认。</div>`);
+}
+function updateDisk(){
+  const c=(S&&S.counts)||{}, el=$('#diskTiles');
+  if(el)el.innerHTML=[tile('外卖单',c['外卖']||0,'ok'),tile('团购单',c['团购']||0),
+    tile('H5 单',c['H5']||0),tile('H5-OCR 单',c['H5-OCR']||0),tile('商品行',c['商品']||0),
+    tile('待补洞',c['洞']||0,c['洞']?'bad':''),tile('已处理卡片',(S&&S.seen)||0,'acc'),
+    tile('游标',fmt(S&&S.cursor))].join('');
+  const b=$('#bCursor');if(!b)return;
+  let arm=false;
+  b.onclick=async()=>{
+    const d=$('#curDate').value;if(!d)return flash('先选一个日期');
+    if(!arm){arm=true;flash('再点一次确认：游标改成 '+d+'（决定下次从哪儿接着采）');
+      setTimeout(()=>arm=false,8000);return}
+    arm=false;await post('/api/cursor',{date:d,confirm:true});pullOrders();
+  };
+}
+
+/* ---------- 订单详情弹窗 ---------- */
+function feeRows(fees){
+  const ks=Object.keys(fees||{});if(!ks.length)return '<div class="note">（没有费用行）</div>';
+  const max=Math.max(1,...ks.map(k=>Math.abs(Number(fees[k])||0)));
+  return ks.map(k=>`<div class="hrow"><div class="nm">${esc(k)}</div>
+    <div class="track"><div class="fill" style="width:${Math.max(2,Math.abs(Number(fees[k])||0)/max*100)}%"></div></div>
+    <div class="amt">${money(fees[k])}</div></div>`).join('');
+}
+function kvTable(o,skip){
+  const ks=Object.keys(o||{}).filter(k=>!(skip||[]).includes(k)&&o[k]!=null&&typeof o[k]!=='object');
+  if(!ks.length)return '';
+  return `<table>${ks.map(k=>`<tr><th style="width:110px">${esc(k)}</th>
+    <td style="white-space:normal">${esc(o[k])}</td></tr>`).join('')}</table>`;
+}
+let DLD=null;
+async function showDetail(no){
+  const r=await get('/api/order?order_no='+encodeURIComponent(no));
+  if(r.error)return flash('找不到这单');
+  DLD=r;
+  const items=(r.items&&r.items.length)?r.items:(r.item?[{name:r.item,qty:r.qty,paid:r.paid,orig:r.orig,spec:null}]:[]);
+  const sumPaid=items.reduce((a,i)=>a+(Number(i.paid)||0),0);
+  $('#dlgT').textContent=r.shop||'(无店名)';
+  $('#dlgSub').innerHTML=`<span class="tag acc">${esc(r._source||'')}</span>
+    <span class="tag">${esc(r.order_no||r.id||'-')}</span>
+    <span class="tag">${esc(r.status||r.detail_status||'')}</span>
+    <span class="tag ok">${money(r.total!=null?r.total:r.paid)}</span>
+    ${r.order_time?`<span class="tag">${esc(r.order_time)}</span>`:''}
+    ${r.refund?'<span class="tag pad">退款</span>':''}`;
+  $('#dlgB').innerHTML=`
+    <table><tr><th>商品</th><th>规格</th><th class="num">数量</th><th class="num">原价</th><th class="num">实付</th></tr>
+      ${items.map(i=>`<tr><td style="white-space:normal">${esc(i.name)}</td><td class="mut">${esc(i.spec||'')}</td>
+        <td class="num">${fmt(i.qty)}</td><td class="num">${fmt(i.orig)}</td><td class="num">${fmt(i.paid)}</td></tr>`).join('')
+        ||'<tr><td class="dim" colspan="5">没有商品行</td></tr>'}
+      <tr><td class="dim" colspan="4">商品行实付合计</td><td class="num">${money(sumPaid)}</td></tr></table>
+    <div class="hr"></div><div class="cols2">
+      <div><h3>费用分解</h3>${feeRows(r.fees)}
+        <div class="note" style="margin-top:6px">减免：${(r.fee_waived||[]).map(x=>
+          `<span class="tag">${esc(x)}</span>`).join('')||'无'}
+          ${r.fees_selected?' · 采用 '+esc(JSON.stringify(r.fees_selected)):''}</div></div>
+      <div><h3>订单信息</h3>${kvTable(r.info)||'<div class="note">（没有 info 块）</div>'}</div>
+    </div>
+    ${(r.problems&&r.problems.length)?`<div class="hr"></div><h3>problems</h3>
+      ${r.problems.map(x=>`<span class="tag bad">${esc(x)}</span>`).join('')}`:''}
+    <div class="hr"></div>
+    <details><summary class="note" style="cursor:pointer">原始 JSON</summary>
+      <pre class="log dim" style="max-height:260px;overflow:auto">${esc(JSON.stringify(r,null,2))}</pre></details>`;
+  dlg.showModal();
+}
+function bindDialog(){
+  $('#dlgCopy').onclick=()=>{if(!DLD)return;
+    navigator.clipboard.writeText(JSON.stringify(DLD,null,2))
+      .then(()=>flash('JSON 已复制')).catch(()=>flash('复制失败，可手动选中'))};
+  $('#dlgDown').onclick=()=>{if(!DLD)return;
+    const blob=new Blob([JSON.stringify(DLD,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=(DLD.order_no||DLD.id||'order')+'.json';a.click();URL.revokeObjectURL(a.href)};
+}
+
+/* ---------- 数据拉取 ---------- */
+async function pullLog(){
+  const d=await get('/api/log'+(logOff==null?'':'?offset='+logOff));
+  if(logOff==null){logLines=d.lines}else{logLines=logLines.concat(d.lines)}
+  logOff=d.offset;logLines=logLines.slice(-3000);
+}
+async function pullOrders(){
+  const kind=($('#kindSel')&&$('#kindSel').value)||'外卖';
+  const month=($('#monthSel')&&$('#monthSel').value)||'';
+  const q=($('#q')&&$('#q').value.trim())||'';
+  O=await get('/api/orders?'+new URLSearchParams({limit:120,kind,q,month}));
+  updateOrders();
+}
+async function pullHoles(){H=await get('/api/holes?limit=200');
+  const el=document.getElementById(SECT('holes'));if(el&&!el.contains(document.activeElement))el.innerHTML=renderHoles()}
+async function pullStats(){
+  const kind=($('#kindSel')&&$('#kindSel').value)||'外卖';
+  ST=await get('/api/stats?kind='+encodeURIComponent(kind));
+  const st=document.getElementById(SECT('stats')),kp=document.getElementById(SECT('kpi'));
+  if(st&&!st.contains(document.activeElement))st.innerHTML=renderStats();
+  if(kp)kp.innerHTML=renderKpi();
+  updateOrders();
+}
+async function pullDevices(fresh){
+  try{DEV=await get('/api/devices'+(fresh?'?fresh=1':''));}catch(e){return}
+  const el=document.getElementById(SECT('devices'));
+  if(el&&!el.contains(document.activeElement)){el.innerHTML=renderDevices();bindDevices()}
+  updateRunCtl();
+}
+async function pull(){
+  if(busy)return;busy=true;
+  try{
+    S=await get('/api/state');
+    renderHead();
+    paint();
+    updateRunCtl();updateDisk();updateOrders();
+    await pullLog();renderLogInto();
+    await pullEvents();
+  }catch(e){$('#tick').textContent='控制台连不上：'+e}
+  finally{busy=false}
+}
+
+/* ---------- 头部按钮 ---------- */
+$('#bPause').onclick=()=>post('/api/knobs',{pause:true});
+$('#bResume').onclick=()=>post('/api/knobs',{pause:false,stop:false});
+$('#bStop').onclick=()=>post('/api/stop',{}).then(j=>{
+  if(j.requested_stop)flash(`已请求优雅停止 pid ${j.requested_stop}：读完手上这单就退`)});
+$('#bKill').onclick=()=>{
+  if(!confirm('强制结束采集进程？手上这一单会没读完，游标停在原地。'))return;
+  const pid=(S&&S.proc&&S.proc.pid)||'';
+  flash(`正在强制结束${pid?` pid ${pid}`:''}…`);
+  post('/api/stop',{force:true}).then(j=>{
+    if(j.terminated)flash(`已强制结束 pid ${Array.isArray(j.terminated)?j.terminated.join('、'):j.terminated}`)});
+};
+$('#bDefaults').onclick=()=>{if(!S)return;post('/api/knobs',Object.fromEntries(
+  [...KNOBS.map(d=>d.k),...SWITCHES.map(s=>s.k)].filter(k=>k!=='until')
+  .map(k=>[k,S.defaults[k]])))};
+$('#bExpand').onclick=()=>{localStorage.setItem('mt.collapsed','[]');remount()};
+$('#bCollapse').onclick=()=>{localStorage.setItem('mt.collapsed',JSON.stringify(PANELS.map(p=>p.id)));remount()};
+function remount(){mountPanels();pull();pullStats();pullOrders();pullHoles();pullDevices()}
+
+/* ---------- 启动 ---------- */
+mountPanels();
+switchTab(localStorage.getItem('mt.tab')||'ctl');
+bindDialog();
+pull();pullStats();pullOrders();pullHoles();pullDevices();
+setInterval(pull,2000);
+setInterval(()=>{pullOrders();pullHoles()},15000);
+setInterval(pullStats,20000);
+setInterval(pullDevices,20000);
+setInterval(pullH5ocr,2000);pullH5ocr();
+setInterval(pullH5d,2000);pullH5d();
+</script>
+</body>
+</html>

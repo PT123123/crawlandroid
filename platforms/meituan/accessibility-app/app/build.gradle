@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ted.mta11y'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ted.mta11y'
+        minSdk 29          // MediaStore.Downloads 导出从 29 开始；真机 ***REMOVED*** 是 13+
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // 零第三方依赖：android.framework + org.json（平台自带），不用 androidx
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}

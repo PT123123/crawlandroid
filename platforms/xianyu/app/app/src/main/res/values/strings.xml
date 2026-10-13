@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Xianyu Crawler</string>
+    <string name="accessibility_description">用于读取您本人的闲鱼订单列表与订单详情，导出为本地归档文件。开启后请勿在闲鱼内进行其他操作。</string>
+</resources>

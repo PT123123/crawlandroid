@@ -1,0 +1,5 @@
+// 版本对齐 AndroidStudioProjects/MyApplication（在本机验证可构建的组合）：
+// Gradle 9.5.0（wrapper）+ AGP 9.3.0 + JDK 17
+plugins {
+    id 'com.android.application' version '9.3.0' apply false
+}

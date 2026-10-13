@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">拼多多订单采集</string>
+    <string name="accessibility_description">读取您本人拼多多订单列表的可访问性文本，并保存到本地 JSONL 文件。</string>
+</resources>
