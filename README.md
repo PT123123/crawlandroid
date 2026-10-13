@@ -85,6 +85,18 @@
 团购走电脑端；H5 实验另需 crawlbase 和相应依赖。手机端真实采集结果没有迁入。
 迁移与验证记录见 [docs/06-平台代码回流.md](docs/06-平台代码回流.md)。
 
+## 提示词、Skill 与维护文档
+
+- [AGENTS.md](AGENTS.md)：本仓库的采集维护约定和阅读入口。
+- [android-order-crawler Skill](.agents/skills/android-order-crawler/SKILL.md)：根据 life-record 的采集经验整理，按平台和问题加载所需材料。
+- [提示词模板](prompts/README.md)：接手工程、换机校准、排障、定向补采与收工交接。
+- [文档索引与筛选记录](docs/README.md)：原始材料来源、纳入内容与剔除范围。
+
+提示词和 Skill 是本次筛选后新整理的版本，未直接公开完整私人任务记忆。
+旧文档是历史实战经验，具体命令、设备与功能以 `platforms/README.md` 和当前代码为准。
+闲鱼的状态/标题解析仍有历史遗留问题，见 [字段质量与遗留问题](docs/07-字段质量与遗留问题.md)；
+这次文档整理没有把它们修复，也没有重新进行实机采集。
+
 ## 最短上手路径
 
 1. 读 `docs/00-十句话总结.md`（3 分钟）；
