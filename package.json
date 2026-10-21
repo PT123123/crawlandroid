@@ -1,0 +1,18 @@
+{
+  "name": "crawlandroid-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Android crawler companion tools using Mobile Next Mobile MCP",
+  "scripts": {
+    "mobile:mcp": "node tools/mobile-mcp/cli.mjs start",
+    "mobile:check": "node tools/mobile-mcp/cli.mjs check",
+    "mobile:smoke": "node tools/mobile-mcp/cli.mjs smoke",
+    "mobile:configure": "node tools/mobile-mcp/cli.mjs configure"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@mobilenext/mobile-mcp": "1.0.12"
+  }
+}

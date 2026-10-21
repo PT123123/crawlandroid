@@ -4,6 +4,9 @@
 由闲鱼订单采集实战起步，现已回流 life-record 中闲鱼、美团、拼多多的完整采集工程。
 既保留通用方案，也提供可构建的 App、电脑控制脚本和离线验证入口。
 
+现引入 [Mobile Next / mobile-mcp](https://github.com/mobile-next/mobile-mcp) 作为 Android
+通用设备操作入口，与现有三平台采集器配合使用，见下方接入说明。
+
 > 本仓库包含技术方案与实际采集代码，不包含真实订单文件、地址、登录态和原始页面快照。
 > 保留作者手机/平板设备标识、机型与坐标参数供复现，测试中的订单号为构造值。
 > 坐标与规则依赖当时的设备、字体和 App 版本，换机后需要校准，后续可以继续调整。
@@ -84,6 +87,41 @@
 原 `code/` 是方案讲解用片段；完整实现使用 `platforms/`。美团手机端目前只采外卖，
 团购走电脑端；H5 实验另需 crawlbase 和相应依赖。手机端真实采集结果没有迁入。
 迁移与验证记录见 [docs/06-平台代码回流.md](docs/06-平台代码回流.md)。
+
+## Mobile MCP 接入（Android）
+
+通用设备能力引用 **[mobile-next/mobile-mcp](https://github.com/mobile-next/mobile-mcp)**，
+通过 npm 依赖 `@mobilenext/mobile-mcp` 引入，锁定 **1.0.12**，上游许可证为
+[Apache-2.0](https://github.com/mobile-next/mobile-mcp/blob/6d60c458f9451824dd7c11355b92b2ad316c04c6/LICENSE)。
+本仓库的启动与配置脚本位于 [tools/mobile-mcp/](tools/mobile-mcp/cli.mjs)，上游源码未复制或修改；
+订单解析、采集状态机及补采仍由本仓库的 `platforms/` 实现。
+
+准备 Node.js 22.12+（推荐 Node.js 24 LTS）、npm 和 Android platform-tools，
+在仓库根目录执行：
+
+```powershell
+npm ci
+npm run mobile:check
+npm run mobile:smoke
+npm run mobile:configure
+```
+
+`check` 检查本地依赖与 adb，不操作设备；`smoke` 验证真实 MCP 握手与工具发现，不调用设备工具。
+`configure` 将服务 `crawlandroid_mobile` 写入本项目 `.codex/config.toml`，使用当前电脑的绝对路径；
+此文件不入库，不改用户全局配置，遇到同名服务会停止以避免覆盖。重新打开可信项目/会话后加载。
+项目配置方式依据 [Codex 官方 MCP 文档](https://developers.openai.com/codex/mcp)。
+
+接入后，让 Agent 列出设备，**只选择 Android 设备并明确 device ID**，再调用 `mobile_*` 工具
+进行截图、页面元素读取、点击、输入和滑动。上游本身还支持 iOS，本仓库只维护 Android 使用流程；
+生成的 Codex 配置禁用云设备工具，不会将上游改造成 Android 专用版本。
+
+配合采集器的顺序是：用 Mobile MCP 检查页面 → 用现有 monitor/悬浮窗启动批量采集 →
+出现异常先停采/暂停 → 确认状态机停止操作后用 Mobile MCP 排障 → 回到订单列表再续采或定向补采。
+**尚未实现两个执行方之间的自动互斥**，不要让它们同时点击、输入、滑动或导航。
+闲鱼/拼多多停采后仍优先保留 `/screen` 节点证据；美团用悬浮面板暂停。
+
+详细的其他 MCP 客户端配置、平台配合命令和验证边界见
+[Mobile MCP Android 使用说明](docs/10-Mobile-MCP接入.md)。
 
 ## 提示词、Skill 与维护文档
 

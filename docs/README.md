@@ -11,6 +11,7 @@
 - [07 字段质量](07-字段质量与遗留问题.md)：检查方法及当前仍存在的闲鱼解析问题。
 - [08 美团解析与续采](08-美团解析与续采.md)：卡片、游标、性能和费用语义。
 - [09 运行排障与补采](09-运行排障与补采.md)：通道、状态机、质量保护和交接。
+- [10 Mobile MCP 接入](10-Mobile-MCP接入.md)：Android 通用工具、客户端配置与采集控制权交接。
 - [提示词模板](../prompts/README.md)：接手、换机、排障、补采、交接。
 - [Android 采集 Skill](../.agents/skills/android-order-crawler/SKILL.md)：Agent 按任务加载上述材料。
 
