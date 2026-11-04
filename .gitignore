@@ -21,6 +21,10 @@ node_modules/
 # Collected orders, raw pages, screenshots, runtime state
 platforms/**/data/
 platforms/**/output/
+# Real page dumps taken off the device during development (search history, product text)
+.recon-pdd/
+拼多多自动化/data/raw/
+拼多多自动化/data/analysis/
 *.log
 platforms/meituan/code/work_tools/*.json
 platforms/meituan/code/work_tools/*.txt

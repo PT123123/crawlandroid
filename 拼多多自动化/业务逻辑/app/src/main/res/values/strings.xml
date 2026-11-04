@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">拼多多自动化</string>
+    <string name="accessibility_description">拼多多关键词搜索与商品页采集；只在收到电脑端指令时操作页面。</string>
+</resources>

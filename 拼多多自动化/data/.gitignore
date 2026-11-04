@@ -1,0 +1,4 @@
+# 采集到的真实商品、原始页面 dump 和运行时状态都留在这里，不进 Git。
+raw/
+analysis/
+!/.gitkeep

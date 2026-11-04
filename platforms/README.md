@@ -66,6 +66,11 @@ python platforms/pinduoduo/monitor.py pull
 `python platforms/pinduoduo/monitor.py repair`。标题用于筛选候选，订单号用于判断是否已存在；
 标题相同不代表同一订单。当前 `/start` 返回受理成功不代表完成，补采清单错误须看 `/status` 的 `last_error`。
 
+本节的拼多多工程只管**订单**。关键词搜索、结果页初筛与商品详情采集在同一台设备上是另一套东西，
+放在仓库根的 [`拼多多自动化/`](../拼多多自动化/README.md)（包名 `com.ted.pddauto`，设备端 8778、电脑端 18778）。
+两边都会操作同一个 App，启动任一方前先看对方 `/status`；`拼多多自动化/业务逻辑/console.py start`
+默认会因为订单采集器在跑而拒绝启动，除非显式 `--force`。
+
 ## 美团
 
 包名 `com.ted.mta11y`。先打开美团「我的 → 全部订单」，再点悬浮窗开始。
