@@ -34,8 +34,26 @@ def main(*, serial, env, local_port, remote_dir, root, repair=False):
             raise RuntimeError(result.stderr.strip() or result.stdout.strip() or 'adb failed')
         return result.stdout
 
+    def ensure_forward():
+        local = f'tcp:{args.local_port}'
+        expected_remote = 'tcp:8777'
+        forwards = adb('forward', '--list')
+        for line in forwards.splitlines():
+            fields = line.split()
+            if len(fields) < 3 or fields[1] != local:
+                continue
+            if fields[0] == args.serial and fields[2] == expected_remote:
+                return
+            owner = fields[0] or 'unknown device'
+            target = fields[2] or 'unknown target'
+            raise RuntimeError(
+                f'adb local port {local} is already forwarded by {owner} to {target}; '
+                'choose another --local-port'
+            )
+        adb('forward', local, expected_remote)
+
     def request():
-        adb('forward', f'tcp:{args.local_port}', 'tcp:8777')
+        ensure_forward()
         path = {'status': '/status', 'start': '/start', 'stop': '/stop',
                 'screen': '/screen', 'log': '/tail?n=80', 'repair': '/start?mode=repair'}[args.command]
         with urllib.request.urlopen(f'http://127.0.0.1:{args.local_port}{path}', timeout=8) as response:

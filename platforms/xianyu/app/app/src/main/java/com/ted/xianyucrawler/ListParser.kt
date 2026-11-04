@@ -18,9 +18,11 @@ import android.view.accessibility.AccessibilityNodeInfo
 object ListParser {
 
     private val STATUS_PREFIX = listOf(
-        "交易成功", "交易关闭", "交易中", "待付款", "待发货",
-        "待收货", "待评价", "退款中", "已取消"
+        "交易成功", "交易关闭", "交易中", "待付款", "等待买家付款", "待发货",
+        "待收货", "待评价", "退款中", "退款成功", "退款关闭", "已取消"
     )
+
+    internal fun isStatusText(text: String): Boolean = STATUS_PREFIX.any { text.startsWith(it) }
 
     data class Card(
         val status: String,
@@ -83,12 +85,12 @@ object ListParser {
                 val isImage = n.className?.contains("ImageView") == true
                 when {
                     d.contains("按钮") -> Unit
-                    STATUS_PREFIX.any { head.startsWith(it) } && status.isEmpty() -> status = head
+                    isStatusText(head) && status.isEmpty() -> status = head
                     head.startsWith("¥") || head.startsWith("￥") -> amountParts.add(head)
                     isImage && counterparty.isEmpty() && !head.startsWith("¥") ->
                         counterparty = head
                     head.isNotEmpty() && !head.startsWith("¥") && title.isEmpty() &&
-                        !STATUS_PREFIX.any { head.startsWith(it) } ->
+                        !isStatusText(head) ->
                         title = head
                 }
             }
