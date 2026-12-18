@@ -1,0 +1,9 @@
+{
+ "reason": "控制端口连续 3 次无响应",
+ "at": "2026-11-11T18:18:17",
+ "dir": "C:\\Users\\ted\\Desktop\\crawlandroid\\platforms\\xiaohongshu\\evidence\\20261111_181817",
+ "shot": "C:\\Users\\ted\\Desktop\\crawlandroid\\platforms\\xiaohongshu\\evidence\\20261111_181817\\shot.png",
+ "screen_error": "timed out",
+ "status_error": "timed out",
+ "tail_error": "timed out"
+}
